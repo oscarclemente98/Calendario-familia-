@@ -240,10 +240,39 @@ function openDay(ds){
   const body=document.getElementById('dayBody');
   if(HOLIDAYS[ds]){const x=h('div','item');x.style.borderLeftColor='#be123c';x.style.fontSize='17px';x.appendChild(h('div','t','🎉 '+HOLIDAYS[ds]));body.appendChild(x)}
   const evs=eventsOn(ds);
-  evs.forEach(ev=>body.appendChild(itemEl(ev,memberColor(ev.member))));
+  evs.forEach(ev=>body.appendChild(dayCard(ev)));
   if(!evs.length&&!HOLIDAYS[ds])body.appendChild(h('div','empty','Nada apuntado este día.'));
   document.getElementById('dayX').onclick=closeModal;
   document.getElementById('dayAdd').onclick=()=>openForm(null,ds);
+}
+
+function dayCard(ev){
+  const c=h('div','item');
+  c.style.borderLeftColor=memberColor(ev.member);
+  c.style.cursor='default';
+  c.style.alignItems='center';
+  const info=h('div');
+  info.style.flex='1';
+  info.style.minWidth='0';
+  info.appendChild(h('div','t',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title));
+  const range=ev.end&&ev.end!==ev.date?ev.date+' → '+ev.end:ev.date;
+  info.appendChild(h('div','s',range+(ev.time?' · '+ev.time:'')+' · '+memberName(ev.member)));
+  if(ev.notes)info.appendChild(h('div','s',ev.notes));
+  const btns=h('div');
+  btns.style.display='flex';btns.style.gap='6px';btns.style.flex='none';btns.style.marginLeft='8px';
+  const ed=h('button','light','Editar');
+  ed.style.padding='6px 10px';ed.style.fontSize='13px';
+  ed.onclick=()=>openForm(ev);
+  const del=h('button','danger','Borrar');
+  del.style.padding='6px 10px';del.style.fontSize='13px';
+  del.onclick=()=>{
+    if(!del.dataset.sure){del.dataset.sure='1';del.textContent='¿Seguro?';return}
+    state.events=state.events.filter(x=>x.id!==ev.id);
+    save();renderAll();openDay(selected);
+  };
+  btns.appendChild(ed);btns.appendChild(del);
+  c.appendChild(info);c.appendChild(btns);
+  return c;
 }
 
 function openForm(ev,dateStr){
