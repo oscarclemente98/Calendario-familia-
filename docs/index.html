@@ -222,7 +222,7 @@ function renderCal(){
     if(ds===today)cell.classList.add('today');
     if(ds===selected)cell.classList.add('sel');
     cell.appendChild(h('div','num',dt.getDate()));
-    if(HOLIDAYS[ds])cell.appendChild(h('div','hol','🎉 '+HOLIDAYS[ds]));
+    if(HOLIDAYS[ds]&&fCats.has('festivo'))cell.appendChild(h('div','hol','🎉 '+HOLIDAYS[ds]));
     const evs=eventsOn(ds);
     evs.slice(0,3).forEach(ev=>{
       const c=h('div','ev',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title);
@@ -251,10 +251,10 @@ function itemEl(ev,color){
 function renderSide(){
   document.getElementById('selLabel').textContent=fmtLong(selected);
   const dl=document.getElementById('dayList');dl.innerHTML='';
-  if(HOLIDAYS[selected]){const x=h('div','item');x.style.borderLeftColor='#be123c';x.appendChild(h('div','t','🎉 '+HOLIDAYS[selected]));dl.appendChild(x)}
+  if(HOLIDAYS[selected]&&fCats.has('festivo')){const x=h('div','item');x.style.borderLeftColor='#be123c';x.appendChild(h('div','t','🎉 '+HOLIDAYS[selected]));dl.appendChild(x)}
   const evs=eventsOn(selected);
   evs.forEach(ev=>dl.appendChild(itemEl(ev,memberColor(ev.member))));
-  if(!evs.length&&!HOLIDAYS[selected])dl.appendChild(h('div','empty','Nada apuntado este día.'));
+  if(!evs.length&&!(HOLIDAYS[selected]&&fCats.has('festivo')))dl.appendChild(h('div','empty','Nada apuntado este día.'));
   const up=document.getElementById('upcoming');up.innerHTML='';
   const now=new Date();
   const list=[];
@@ -276,10 +276,10 @@ function openDay(ds){
   </div>`);
   document.getElementById('modal').style.maxWidth='600px';
   const body=document.getElementById('dayBody');
-  if(HOLIDAYS[ds]){const x=h('div','item');x.style.borderLeftColor='#be123c';x.style.fontSize='17px';x.appendChild(h('div','t','🎉 '+HOLIDAYS[ds]));body.appendChild(x)}
+  if(HOLIDAYS[ds]&&fCats.has('festivo')){const x=h('div','item');x.style.borderLeftColor='#be123c';x.style.fontSize='17px';x.appendChild(h('div','t','🎉 '+HOLIDAYS[ds]));body.appendChild(x)}
   const evs=eventsOn(ds);
   evs.forEach(ev=>body.appendChild(dayCard(ev)));
-  if(!evs.length&&!HOLIDAYS[ds])body.appendChild(h('div','empty','Nada apuntado este día.'));
+  if(!evs.length&&!(HOLIDAYS[ds]&&fCats.has('festivo')))body.appendChild(h('div','empty','Nada apuntado este día.'));
   document.getElementById('dayX').onclick=closeModal;
   document.getElementById('dayAdd').onclick=()=>openForm(null,ds);
 }
