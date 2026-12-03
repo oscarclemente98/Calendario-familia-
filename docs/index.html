@@ -80,16 +80,16 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid 
 .secchip{background:#fff;border:2px solid;border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
 .secchip.on{background:#eef2ff}
 .badge{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-left:4px}
+.mnav{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.mnav b{flex:1;text-align:center;font-size:19px}
+.mnav button{background:#eef2ff;color:var(--accent);font-weight:700;font-size:20px;min-width:46px;padding:8px 12px}
+.mnav button.light{font-size:15px}
 </style>
 </head>
 <body>
 <header>
   <h1>FAMILIA</h1>
   <div class="nav" id="calNav">
-    <button class="ghost" id="prev">‹</button>
-    <b id="monthLabel"></b>
-    <button class="ghost" id="next">›</button>
-    <button class="ghost" id="today">Hoy</button>
     <button class="ghost" id="famBtn">👨‍👩‍👧 Familia</button>
     <button class="primary" id="addBtn">+ Añadir evento</button>
   </div>
@@ -100,7 +100,15 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid 
   <p class="hint"><b>Cómo usar los filtros:</b> pulsa un nombre o una actividad para <b>ocultarla</b> (se queda apagada). Vuelve a pulsarla para verla otra vez.</p>
   <div class="filters" id="filters"></div>
   <div class="wrap">
-    <div class="card"><div class="grid" id="grid"></div></div>
+    <div class="card">
+      <div class="mnav">
+        <button id="prev" aria-label="Mes anterior">‹</button>
+        <b id="monthLabel"></b>
+        <button id="next" aria-label="Mes siguiente">›</button>
+        <button id="today" class="light">Hoy</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
     <div class="card side">
       <h2 id="selLabel"></h2>
       <button class="light" id="addDay" style="width:100%">+ Añadir evento este día</button>
