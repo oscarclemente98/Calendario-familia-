@@ -21,6 +21,15 @@ jobs:
         run: npm install
       - name: Crear proyecto Android
         run: npx cap add android
+      - name: Poner icono de la app
+        run: |
+          sudo apt-get install -y imagemagick >/dev/null 2>&1 || true
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir=${pair%%:*}; size=${pair##*:}
+            convert resources/icon.png -resize ${size}x${size} android/app/src/main/res/mipmap-$dir/ic_launcher.png
+            convert resources/icon.png -resize ${size}x${size} android/app/src/main/res/mipmap-$dir/ic_launcher_round.png
+            convert resources/icon.png -resize ${size}x${size} android/app/src/main/res/mipmap-$dir/ic_launcher_foreground.png
+          done
       - name: Sincronizar web con Android
         run: npx cap sync android
       - name: Compilar APK
