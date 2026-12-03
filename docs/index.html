@@ -468,27 +468,30 @@ function renderNotas(p){
   });
   if(!items.length)p.appendChild(h('div','empty','No hay notas en este apartado.'));
 }
+let secPend='';
 function renderPend(p){
   p.appendChild(h('h2','','✅ Pendientes'));
-  const row=h('div','addbox');
+  const box=h('div','addbox');
   const inp=h('input');inp.placeholder='Ej: Llamar al fontanero';inp.maxLength=80;
-  const sel=memberSelect('');
+  const sel=memberSelect(secPend);
   const b=h('button','primary','Añadir pendiente');
   const add=()=>{const t=inp.value.trim();if(!t)return;state.pendientes.push({id:uid(),text:t,quien:sel.value,hecho:false});save();renderPanel();};
-  b.onclick=add;
-  row.append(inp,sel,b);p.appendChild(row);
-  state.pendientes.forEach(it=>{
+  b.onclick=add;inp.onkeydown=e=>{if(e.key==='Enter')add()};
+  box.append(inp,sel,b);p.appendChild(box);
+  sectionChips(p,state.pendientes,secPend,id=>{secPend=id;renderPanel()},i=>i.quien,i=>!i.hecho);
+  const items=state.pendientes.filter(i=>(i.quien||'')===secPend);
+  items.forEach(it=>{
     const r=h('div','rowitem'+(it.hecho?' done':''));
     const cb=h('input');cb.type='checkbox';cb.checked=!!it.hecho;
     cb.onchange=()=>{it.hecho=cb.checked;save();renderPanel()};
-    const box=h('span');
-    box.appendChild(h('div','',it.text));
-    box.appendChild(h('div','who',it.quien?'Lo hace: '+memberName(it.quien):'Lo puede hacer cualquiera'));
+    const info=h('span');
+    info.appendChild(h('div','',it.text));
+    if(!secPend)info.appendChild(h('div','who',memberName(it.quien)));
     const del=h('button','danger small','Borrar');
     del.onclick=()=>{state.pendientes=state.pendientes.filter(x=>x.id!==it.id);save();renderPanel()};
-    r.append(cb,box,del);p.appendChild(r);
+    r.append(cb,info,del);p.appendChild(r);
   });
-  if(!state.pendientes.length)p.appendChild(h('div','empty','No hay pendientes.'));
+  if(!items.length)p.appendChild(h('div','empty','No hay pendientes en este apartado.'));
 }
 function renderPanel(){
   const p=document.getElementById('panel');p.innerHTML='';
