@@ -13,8 +13,8 @@
 :root{--bg:#f5f7fb;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--accent:#4f46e5;--r:14px}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:env(safe-area-inset-bottom)}
-header{background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
-header h1{margin:0;font-size:22px}
+header{background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 16px) 20px 14px}
+header h1{margin:0 0 10px;font-size:22px}
 .nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nav b{min-width:180px;text-align:center;font-size:18px}
 button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:#fff;color:var(--ink)}
@@ -22,12 +22,19 @@ button.ghost{background:rgba(255,255,255,.2);color:#fff}
 button.primary{background:var(--accent);color:#fff;font-weight:600}
 button.danger{background:#fee2e2;color:#b91c1c;font-weight:600}
 button.light{background:#eef2ff;color:var(--accent);font-weight:600}
+button.small{padding:6px 10px;font-size:13px}
+.tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tabs button{background:rgba(255,255,255,.18);color:#fff;font-weight:600}
+.tabs button.on{background:#fff;color:var(--accent)}
 .filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0;max-width:1200px;margin:auto}
 .chip{border:2px solid;border-radius:999px;padding:5px 12px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;opacity:.35;user-select:none}
 .chip.on{opacity:1}
+.hint{font-size:14px;padding:12px 16px 0;max-width:1200px;margin:auto}
 .wrap{display:grid;grid-template-columns:1fr 330px;gap:16px;padding:16px;max-width:1200px;margin:auto}
 @media(max-width:860px){.wrap{grid-template-columns:1fr}}
 .card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.06);padding:12px;min-width:0}
+.panel{max-width:700px;margin:16px auto;padding:16px}
+.panel h2{margin:4px 0 12px;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .dow{font-size:12px;color:var(--muted);text-align:center;font-weight:700;padding:4px 0}
 .day{min-height:96px;border:1px solid var(--line);border-radius:10px;padding:4px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
@@ -58,44 +65,58 @@ input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid 
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .quick span{font-size:12px;padding:4px 9px;border-radius:999px;background:#eef2ff;color:var(--accent);cursor:pointer;font-weight:600}
 .tip{font-size:12px;color:var(--muted);padding:10px 16px 0;max-width:1200px;margin:auto}
+.addrow{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.addrow input{flex:1;min-width:160px}
+.addbox{display:grid;gap:8px;margin-bottom:16px;background:#f8fafc;padding:12px;border-radius:12px}
+.rowitem{display:flex;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--line)}
+.rowitem span{flex:1}
+.rowitem .who{font-size:12px;color:var(--muted)}
+.rowitem.done span{text-decoration:line-through;color:var(--muted)}
+.rowitem input[type=checkbox]{width:22px;height:22px;flex:none}
+.note{background:#fefce8;border-radius:12px;padding:12px;margin-bottom:10px}
+.note .t{white-space:pre-wrap;font-weight:600}
+.note .s{font-size:12px;color:var(--muted);margin:6px 0}
 </style>
 </head>
 <body>
 <header>
   <h1>FAMILIA</h1>
-  <div class="nav">
+  <div class="nav" id="calNav">
     <button class="ghost" id="prev">‹</button>
     <b id="monthLabel"></b>
     <button class="ghost" id="next">›</button>
     <button class="ghost" id="today">Hoy</button>
-  </div>
-  <div class="nav">
     <button class="ghost" id="famBtn">👨‍👩‍👧 Familia</button>
     <button class="primary" id="addBtn">+ Añadir evento</button>
   </div>
+  <div class="tabs" id="tabs"></div>
 </header>
 
-<p class="tip" style="padding-top:12px;font-size:14px;color:#1e293b"><b>Cómo usar los filtros:</b> pulsa un nombre o una actividad para <b>ocultarla</b> (se queda apagada). Vuelve a pulsarla para verla otra vez.</p>
-<div class="filters" id="filters"></div>
-
-<div class="wrap">
-  <div class="card"><div class="grid" id="grid"></div></div>
-  <div class="card side">
-    <h2 id="selLabel"></h2>
-    <button class="light" id="addDay" style="width:100%">+ Añadir evento este día</button>
-    <div id="dayList"></div>
-    <h3>Próximos eventos</h3>
-    <div id="upcoming"></div>
+<div id="calWrap">
+  <p class="hint"><b>Cómo usar los filtros:</b> pulsa un nombre o una actividad para <b>ocultarla</b> (se queda apagada). Vuelve a pulsarla para verla otra vez.</p>
+  <div class="filters" id="filters"></div>
+  <div class="wrap">
+    <div class="card"><div class="grid" id="grid"></div></div>
+    <div class="card side">
+      <h2 id="selLabel"></h2>
+      <button class="light" id="addDay" style="width:100%">+ Añadir evento este día</button>
+      <div id="dayList"></div>
+      <h3>Próximos eventos</h3>
+      <div id="upcoming"></div>
+    </div>
   </div>
 </div>
-<p class="tip">Los cambios se comparten entre los móviles que usen esta app. Pulsa una tarjeta para editarla o borrarla.</p>
+
+<div id="panel" class="card panel" style="display:none"></div>
+
+<p class="tip">Los cambios se comparten entre los móviles que usen esta app.</p>
 
 <div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-// ====== CONFIGURACIÓN DE FIREBASE: pega aquí los datos de tu proyecto ======
+// ====== CONFIGURACIÓN DE FIREBASE ======
 const FIREBASE_CONFIG = {
   apiKey: "sin-api-key",
   authDomain: "calendario-familia-197dc.firebaseapp.com",
@@ -103,17 +124,17 @@ const FIREBASE_CONFIG = {
   projectId: "calendario-familia-197dc",
   appId: "sin-app-id"
 };
-// ===========================================================================
+// =======================================
 
 const MEMBER_COLORS=['#4f46e5','#e11d48','#16a34a','#f59e0b','#0891b2','#9333ea'];
 const CATS={
   vacaciones:{icon:'✈️',label:'Vacaciones'},
   actividad:{icon:'🎨',label:'Actividad'},
+  cumple:{icon:'🎂',label:'Cumpleaños'},
   cita:{icon:'📅',label:'Cita'},
   tarea:{icon:'✅',label:'Tarea'},
   festivo:{icon:'🎉',label:'Festivo'}
 };
-// Festivos nacionales, de Cataluña y locales de Barcelona
 const HOLIDAYS={
   '2026-01-01':'Año Nuevo','2026-01-06':'Reyes','2026-04-03':'Viernes Santo','2026-04-06':'Lunes de Pascua',
   '2026-05-01':'Fiesta del Trabajo','2026-05-25':'Pascua Granada (local BCN)','2026-06-24':'Sant Joan','2026-08-15':'Asunción','2026-09-11':'Diada',
@@ -122,39 +143,57 @@ const HOLIDAYS={
   '2027-05-01':'Fiesta del Trabajo','2027-06-24':'Sant Joan','2027-09-11':'Diada','2027-09-24':'La Mercè (local BCN, pendiente de confirmar)',
   '2027-10-12':'Fiesta Nacional','2027-11-01':'Todos los Santos','2027-12-06':'Constitución','2027-12-08':'Inmaculada','2027-12-25':'Navidad'
 };
-const KEY='calendario-familia-v1';
-function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+const TABS=[['cal','📅 Calendario'],['compra','🛒 Compra'],['notas','📝 Notas'],['pend','✅ Pendientes']];
+const KEY='calendario-familia-v2';
+const pad=n=>String(n).padStart(2,'0');
+const fmt=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const todayStr=()=>{const t=new Date();return fmt(t.getFullYear(),t.getMonth(),t.getDate())};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const asArr=x=>Array.isArray(x)?x:Object.values(x||{});
+function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function defaults(){return{members:[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}],events:[],compra:[],notas:[],pendientes:[]}}
+function normalize(d){
+  const s={members:asArr(d.members),events:asArr(d.events),compra:asArr(d.compra),notas:asArr(d.notas),pendientes:asArr(d.pendientes)};
+  if(s.members.length!==3||s.members.some(m=>/^Persona/.test(m.name)))s.members=defaults().members;
+  s.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
+  return s;
+}
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY));return d?normalize(d):null}catch(e){return null}}
+let state=loadLocal()||normalize(defaults());
 let dbRef=null;
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
   if(dbRef)dbRef.set(state).catch(()=>{});
+  scheduleReminders();
 }
-// Firebase guarda los arrays como objetos si tienen huecos, así que los normalizamos
-const asArr=x=>Array.isArray(x)?x:Object.values(x||{});
-
-let state=load()||{members:[],events:[]};
-if(state.members.length!==3||state.members.some(m=>/^Persona/.test(m.name))){
-  state.members=[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}];
-}
-state.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
 
 let fMembers=new Set(['',...state.members.map(m=>m.id)]);
 let fCats=new Set(Object.keys(CATS));
-const pad=n=>String(n).padStart(2,'0');
-const fmt=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
-const todayStr=()=>{const t=new Date();return fmt(t.getFullYear(),t.getMonth(),t.getDate())};
 let view={y:new Date().getFullYear(),m:new Date().getMonth()};
 let selected=todayStr();
 let editingId=null;
+let tab='cal';
 
-function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function memberName(id){const m=state.members.find(x=>x.id===id);return m?m.name:'Toda la familia'}
 function memberColor(id){const m=state.members.find(x=>x.id===id);return m?m.color:'#64748b'}
 function visible(ev){return fMembers.has(ev.member||'')&&fCats.has(ev.category)}
-function eventsOn(ds){return state.events.filter(ev=>visible(ev)&&ev.date<=ds&&(ev.end||ev.date)>=ds).sort((a,b)=>(a.time||'').localeCompare(b.time||''))}
+function weekday(ds){const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).getDay()}
+function occursOn(ev,ds){
+  const base=ev.date;
+  if(!base||ds<base)return false;
+  const rep=ev.repeat||'none';
+  if(rep==='none')return ds<=(ev.end||ev.date);
+  if(rep==='semanal')return weekday(ds)===weekday(base);
+  if(rep==='anual')return ds.slice(5)===base.slice(5);
+  return false;
+}
+function eventsOn(ds){return state.events.filter(ev=>visible(ev)&&occursOn(ev,ds)).sort((a,b)=>(a.time||'').localeCompare(b.time||''))}
 function fmtLong(ds){const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
 function toggle(set,v){set.has(v)?set.delete(v):set.add(v)}
 
+// ---------- Calendario ----------
 function renderFilters(){
   const f=document.getElementById('filters');f.innerHTML='';
   const mk=(label,color,on,onClick)=>{const c=h('span','chip'+(on?' on':''),label);c.style.borderColor=color;c.style.color=color;c.onclick=onClick;return c};
@@ -162,7 +201,6 @@ function renderFilters(){
   f.appendChild(mk('Familia','#64748b',fMembers.has(''),()=>{toggle(fMembers,'');renderAll()}));
   Object.entries(CATS).forEach(([k,c])=>f.appendChild(mk(c.icon+' '+c.label,'#334155',fCats.has(k),()=>{toggle(fCats,k);renderAll()})));
 }
-
 function renderCal(){
   const first=new Date(view.y,view.m,1);
   const offset=(first.getDay()+6)%7;
@@ -193,20 +231,19 @@ function renderCal(){
     g.appendChild(cell);
   }
 }
-
 function itemEl(ev,color){
   const it=h('div','item');
   it.style.borderLeftColor=color;
   const info=h('div');
   info.appendChild(h('div','t',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title));
   const range=ev.end&&ev.end!==ev.date?ev.date+' → '+ev.end:ev.date;
-  info.appendChild(h('div','s',range+(ev.time?' · '+ev.time:'')+' · '+memberName(ev.member)));
+  const rep=ev.repeat==='semanal'?' · cada semana':ev.repeat==='anual'?' · cada año':'';
+  info.appendChild(h('div','s',range+(ev.time?' · '+ev.time:'')+rep+' · '+memberName(ev.member)));
   if(ev.notes)info.appendChild(h('div','s',ev.notes));
   it.appendChild(info);
   it.onclick=()=>openForm(ev);
   return it;
 }
-
 function renderSide(){
   document.getElementById('selLabel').textContent=fmtLong(selected);
   const dl=document.getElementById('dayList');dl.innerHTML='';
@@ -215,20 +252,17 @@ function renderSide(){
   evs.forEach(ev=>dl.appendChild(itemEl(ev,memberColor(ev.member))));
   if(!evs.length&&!HOLIDAYS[selected])dl.appendChild(h('div','empty','Nada apuntado este día.'));
   const up=document.getElementById('upcoming');up.innerHTML='';
-  const t=todayStr();
-  const list=state.events.filter(ev=>visible(ev)&&(ev.end||ev.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).slice(0,12);
-  if(!list.length)up.appendChild(h('div','empty','No hay eventos próximos.'));
-  list.forEach(ev=>up.appendChild(itemEl(ev,memberColor(ev.member))));
+  const now=new Date();
+  const list=[];
+  for(let i=0;i<60;i++){
+    const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+    const ds=fmt(dt.getFullYear(),dt.getMonth(),dt.getDate());
+    eventsOn(ds).forEach(ev=>list.push({ds,ev}));
+    if(list.length>=12)break;
+  }
+  if(!list.length)up.appendChild(h('div','empty','No hay eventos en las próximas semanas.'));
+  list.slice(0,12).forEach(o=>up.appendChild(itemEl(o.ev,memberColor(o.ev.member))));
 }
-
-function renderAll(){renderFilters();renderCal();renderSide()}
-
-// ---------- Ventanas ----------
-function openModal(html){const m=document.getElementById('modal');m.innerHTML=html;m.style.maxWidth='';document.getElementById('overlay').classList.remove('hidden')}
-function closeModal(){document.getElementById('overlay').classList.add('hidden')}
-document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-
 function openDay(ds){
   openModal(`<div style="position:relative">
     <button id="dayX" aria-label="Cerrar" style="position:absolute;top:-6px;right:-6px;width:44px;height:44px;border-radius:50%;padding:0;font-size:28px;line-height:1;background:#fee2e2;color:#b91c1c;font-weight:700">×</button>
@@ -245,26 +279,22 @@ function openDay(ds){
   document.getElementById('dayX').onclick=closeModal;
   document.getElementById('dayAdd').onclick=()=>openForm(null,ds);
 }
-
 function dayCard(ev){
   const c=h('div','item');
   c.style.borderLeftColor=memberColor(ev.member);
   c.style.cursor='default';
   c.style.alignItems='center';
   const info=h('div');
-  info.style.flex='1';
-  info.style.minWidth='0';
+  info.style.flex='1';info.style.minWidth='0';
   info.appendChild(h('div','t',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title));
   const range=ev.end&&ev.end!==ev.date?ev.date+' → '+ev.end:ev.date;
   info.appendChild(h('div','s',range+(ev.time?' · '+ev.time:'')+' · '+memberName(ev.member)));
   if(ev.notes)info.appendChild(h('div','s',ev.notes));
   const btns=h('div');
   btns.style.display='flex';btns.style.gap='6px';btns.style.flex='none';btns.style.marginLeft='8px';
-  const ed=h('button','light','Editar');
-  ed.style.padding='6px 10px';ed.style.fontSize='13px';
+  const ed=h('button','light small','Editar');
   ed.onclick=()=>openForm(ev);
-  const del=h('button','danger','Borrar');
-  del.style.padding='6px 10px';del.style.fontSize='13px';
+  const del=h('button','danger small','Borrar');
   del.onclick=()=>{
     if(!del.dataset.sure){del.dataset.sure='1';del.textContent='¿Seguro?';return}
     state.events=state.events.filter(x=>x.id!==ev.id);
@@ -275,9 +305,14 @@ function dayCard(ev){
   return c;
 }
 
+// ---------- Ventanas ----------
+function openModal(html){const m=document.getElementById('modal');m.innerHTML=html;m.style.maxWidth='';document.getElementById('overlay').classList.remove('hidden')}
+function closeModal(){document.getElementById('overlay').classList.add('hidden')}
+document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};
+
 function openForm(ev,dateStr){
   editingId=ev?ev.id:null;
-  const d=ev||{title:'',category:'actividad',member:'',date:dateStr||selected,end:'',time:'',notes:''};
+  const d=ev||{title:'',category:'actividad',member:'',date:dateStr||selected,end:'',time:'',notes:'',repeat:'none',remind:'none'};
   const catOpts=Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${d.category===k?'selected':''}>${c.icon} ${c.label}</option>`).join('');
   const memOpts=`<option value="" ${!d.member?'selected':''}>Toda la familia</option>`+state.members.map(m=>`<option value="${m.id}" ${d.member===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
   openModal(`
@@ -285,7 +320,7 @@ function openForm(ev,dateStr){
     <label>Título</label>
     <input id="f_title" value="${esc(d.title)}" placeholder="Ej: Vacaciones en la playa" maxlength="80">
     <div class="quick" id="quick">
-      <span data-t="Ir al médico">🩺 Médico</span><span data-t="Entrenamiento">🏃 Entreno</span><span data-t="Cumpleaños">🎂 Cumple</span><span data-t="Reunión del colegio">🏫 Colegio</span>
+      <span data-t="Ir al médico">🩺 Médico</span><span data-t="Entrenamiento">🏃 Entreno</span><span data-t="Cumpleaños de">🎂 Cumple</span><span data-t="Reunión del colegio">🏫 Colegio</span>
     </div>
     <div class="row">
       <div><label>Categoría</label><select id="f_cat">${catOpts}</select></div>
@@ -295,8 +330,20 @@ function openForm(ev,dateStr){
       <div><label>Fecha inicio</label><input type="date" id="f_date" value="${d.date}"></div>
       <div><label>Fecha fin (opcional)</label><input type="date" id="f_end" value="${d.end||''}"></div>
     </div>
-    <label>Hora (opcional)</label>
-    <input type="time" id="f_time" value="${d.time||''}">
+    <div class="row">
+      <div><label>Hora (opcional)</label><input type="time" id="f_time" value="${d.time||''}"></div>
+      <div><label>Repetir</label><select id="f_rep">
+        <option value="none" ${(d.repeat||'none')==='none'?'selected':''}>No se repite</option>
+        <option value="semanal" ${d.repeat==='semanal'?'selected':''}>Cada semana</option>
+        <option value="anual" ${d.repeat==='anual'?'selected':''}>Cada año (cumpleaños)</option>
+      </select></div>
+    </div>
+    <label>Avisar en el móvil (solo app Android)</label>
+    <select id="f_rem">
+      <option value="none" ${(d.remind||'none')==='none'?'selected':''}>No avisar</option>
+      <option value="dia_antes" ${d.remind==='dia_antes'?'selected':''}>El día antes (9:00)</option>
+      <option value="mismo_dia" ${d.remind==='mismo_dia'?'selected':''}>Ese mismo día (a la hora indicada o 9:00)</option>
+    </select>
     <label>Notas</label>
     <textarea id="f_notes" rows="2" placeholder="Detalles, qué llevar, dirección...">${esc(d.notes||'')}</textarea>
     <div class="btns">
@@ -310,11 +357,13 @@ function openForm(ev,dateStr){
     const date=document.getElementById('f_date').value;
     if(!title){document.getElementById('f_title').focus();return}
     if(!date){document.getElementById('f_date').focus();return}
+    const repeat=document.getElementById('f_rep').value;
     let end=document.getElementById('f_end').value||'';
     if(end&&end<date)end=date;
-    const data={title,category:document.getElementById('f_cat').value,member:document.getElementById('f_mem').value,date,end:end===date?'':end,time:document.getElementById('f_time').value,notes:document.getElementById('f_notes').value.trim()};
+    if(repeat!=='none')end='';
+    const data={title,category:document.getElementById('f_cat').value,member:document.getElementById('f_mem').value,date,end:end===date?'':end,time:document.getElementById('f_time').value,notes:document.getElementById('f_notes').value.trim(),repeat,remind:document.getElementById('f_rem').value};
     if(editingId){Object.assign(state.events.find(x=>x.id===editingId),data)}
-    else{state.events.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data})}
+    else{state.events.push({id:uid(),...data})}
     selected=date;
     const [y,m]=date.split('-').map(Number);view={y,m:m-1};
     save();closeModal();renderAll();
@@ -326,7 +375,6 @@ function openForm(ev,dateStr){
     save();closeModal();renderAll();
   };
 }
-
 function openFamily(){
   const rows=state.members.map(m=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="width:14px;height:14px;border-radius:50%;background:${m.color};flex:none"></span><input data-id="${m.id}" value="${esc(m.name)}" maxlength="20"></div>`).join('');
   openModal(`<h2>👨‍👩‍👧 Miembros de la familia</h2><p style="color:var(--muted);font-size:13px;margin:0">Cambia el nombre de cada persona. Cada una tiene su color en el calendario.</p>${rows}
@@ -341,6 +389,104 @@ function openFamily(){
   };
 }
 
+// ---------- Secciones: compra, notas, pendientes ----------
+function memberSelect(value){
+  const s=h('select');
+  s.appendChild(new Option('Toda la familia','',false,value===''));
+  state.members.forEach(m=>s.appendChild(new Option(m.name,m.id,false,value===m.id)));
+  return s;
+}
+function renderCompra(p){
+  p.appendChild(h('h2','','🛒 Lista de la compra'));
+  const row=h('div','addrow');
+  const inp=h('input');inp.placeholder='Añadir producto (ej: leche)';inp.maxLength=60;
+  const b=h('button','primary','Añadir');
+  const add=()=>{const t=inp.value.trim();if(!t)return;state.compra.push({id:uid(),text:t,done:false});save();renderPanel();};
+  b.onclick=add;inp.onkeydown=e=>{if(e.key==='Enter')add()};
+  row.append(inp,b);p.appendChild(row);
+  state.compra.forEach(it=>{
+    const r=h('div','rowitem'+(it.done?' done':''));
+    const cb=h('input');cb.type='checkbox';cb.checked=!!it.done;
+    cb.onchange=()=>{it.done=cb.checked;save();renderPanel()};
+    const t=h('span','',it.text);
+    const del=h('button','danger small','Borrar');
+    del.onclick=()=>{state.compra=state.compra.filter(x=>x.id!==it.id);save();renderPanel()};
+    r.append(cb,t,del);p.appendChild(r);
+  });
+  if(!state.compra.length)p.appendChild(h('div','empty','La lista está vacía.'));
+  if(state.compra.some(x=>x.done)){
+    const c=h('button','light','Quitar los comprados');
+    c.style.marginTop='12px';
+    c.onclick=()=>{state.compra=state.compra.filter(x=>!x.done);save();renderPanel()};
+    p.appendChild(c);
+  }
+}
+function renderNotas(p){
+  p.appendChild(h('h2','','📝 Notas familiares'));
+  const box=h('div','addbox');
+  const ta=h('textarea');ta.rows=2;ta.placeholder='Escribe una nota (ej: Recoger a las 17:00)';
+  const sel=memberSelect('');
+  const b=h('button','primary','Publicar nota');
+  b.onclick=()=>{const t=ta.value.trim();if(!t)return;state.notas.unshift({id:uid(),text:t,autor:sel.value,fecha:Date.now()});save();renderPanel();};
+  box.append(ta,sel,b);p.appendChild(box);
+  state.notas.forEach(n=>{
+    const c=h('div','note');
+    c.appendChild(h('div','t',n.text));
+    const d=new Date(n.fecha);
+    c.appendChild(h('div','s',memberName(n.autor)+' · '+d.toLocaleDateString('es-ES',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})));
+    const del=h('button','danger small','Borrar');
+    del.onclick=()=>{state.notas=state.notas.filter(x=>x.id!==n.id);save();renderPanel()};
+    c.appendChild(del);p.appendChild(c);
+  });
+  if(!state.notas.length)p.appendChild(h('div','empty','Todavía no hay notas.'));
+}
+function renderPend(p){
+  p.appendChild(h('h2','','✅ Pendientes'));
+  const row=h('div','addbox');
+  const inp=h('input');inp.placeholder='Ej: Llamar al fontanero';inp.maxLength=80;
+  const sel=memberSelect('');
+  const b=h('button','primary','Añadir pendiente');
+  const add=()=>{const t=inp.value.trim();if(!t)return;state.pendientes.push({id:uid(),text:t,quien:sel.value,hecho:false});save();renderPanel();};
+  b.onclick=add;
+  row.append(inp,sel,b);p.appendChild(row);
+  state.pendientes.forEach(it=>{
+    const r=h('div','rowitem'+(it.hecho?' done':''));
+    const cb=h('input');cb.type='checkbox';cb.checked=!!it.hecho;
+    cb.onchange=()=>{it.hecho=cb.checked;save();renderPanel()};
+    const box=h('span');
+    box.appendChild(h('div','',it.text));
+    box.appendChild(h('div','who',it.quien?'Lo hace: '+memberName(it.quien):'Lo puede hacer cualquiera'));
+    const del=h('button','danger small','Borrar');
+    del.onclick=()=>{state.pendientes=state.pendientes.filter(x=>x.id!==it.id);save();renderPanel()};
+    r.append(cb,box,del);p.appendChild(r);
+  });
+  if(!state.pendientes.length)p.appendChild(h('div','empty','No hay pendientes.'));
+}
+function renderPanel(){
+  const p=document.getElementById('panel');p.innerHTML='';
+  if(tab==='compra')renderCompra(p);
+  if(tab==='notas')renderNotas(p);
+  if(tab==='pend')renderPend(p);
+}
+
+// ---------- Pestañas y render general ----------
+function renderTabs(){
+  const t=document.getElementById('tabs');t.innerHTML='';
+  TABS.forEach(([k,label])=>{
+    const b=h('button',tab===k?'on':'',label);
+    b.onclick=()=>{tab=k;renderAll()};
+    t.appendChild(b);
+  });
+  document.getElementById('calNav').style.display=tab==='cal'?'flex':'none';
+}
+function renderAll(){
+  renderTabs();
+  const cal=tab==='cal';
+  document.getElementById('calWrap').style.display=cal?'':'none';
+  document.getElementById('panel').style.display=cal?'none':'';
+  if(cal){renderFilters();renderCal();renderSide()}else{renderPanel()}
+}
+
 document.getElementById('prev').onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}renderAll()};
 document.getElementById('next').onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}renderAll()};
 document.getElementById('today').onclick=()=>{const t=new Date();view={y:t.getFullYear(),m:t.getMonth()};selected=todayStr();renderAll()};
@@ -349,9 +495,34 @@ document.getElementById('addDay').onclick=()=>openForm(null,selected);
 document.getElementById('famBtn').onclick=openFamily;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 
-renderAll();
+// ---------- Avisos (solo en la app Android) ----------
+async function scheduleReminders(){
+  const LN=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.LocalNotifications;
+  if(!LN)return;
+  try{
+    let perm=await LN.checkPermissions();
+    if(perm.display!=='granted'){perm=await LN.requestPermissions();if(perm.display!=='granted')return}
+    const pend=await LN.getPending();
+    if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    const list=[];let id=1;const now=new Date();
+    for(const ev of state.events){
+      if(!ev.remind||ev.remind==='none')continue;
+      for(let i=0;i<=60&&list.length<60;i++){
+        const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i);
+        const ds=fmt(dt.getFullYear(),dt.getMonth(),dt.getDate());
+        if(!visible(ev)||!occursOn(ev,ds))continue;
+        const [y,m,d]=ds.split('-').map(Number);
+        let at;
+        if(ev.remind==='dia_antes'){at=new Date(y,m-1,d-1,9,0)}
+        else{const [hh,mm]=(ev.time||'09:00').split(':').map(Number);at=new Date(y,m-1,d,hh,mm)}
+        if(at>now)list.push({id:id++,title:(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title,body:(ev.time?ev.time+' · ':'')+memberName(ev.member),schedule:{at}});
+      }
+    }
+    if(list.length)await LN.schedule({notifications:list});
+  }catch(e){console.warn('Avisos no disponibles',e)}
+}
 
-// ---------- Sincronización entre móviles (Firebase) ----------
+// ---------- Firebase: datos compartidos ----------
 try{
   if(FIREBASE_CONFIG.databaseURL&&!FIREBASE_CONFIG.databaseURL.startsWith('PEGAR')){
     firebase.initializeApp(FIREBASE_CONFIG);
@@ -359,14 +530,17 @@ try{
     dbRef.on('value',snap=>{
       const d=snap.val();
       if(!d){dbRef.set(state);return}
-      state={members:asArr(d.members),events:asArr(d.events)};
-      if(state.members.length!==3)state.members=[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}];
-      state.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
+      state=normalize(d);
       try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+      fMembers=new Set(['',...state.members.map(m=>m.id)]);
       renderAll();
+      scheduleReminders();
     });
   }
 }catch(e){console.warn('Firebase no disponible',e)}
+
+renderAll();
+scheduleReminders();
 </script>
 </body>
 </html>
