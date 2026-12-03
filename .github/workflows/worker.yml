@@ -1,0 +1,33 @@
+name: Desplegar avisos (Cloudflare)
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.FIREBASE_SA != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Faltan los secretos
+        if: env.HAS_CF != 'true'
+        run: echo "Faltan CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID o FIREBASE_SA en los secretos del repo."
+      - name: Desplegar el cartero de avisos
+        id: deploy
+        if: env.HAS_CF == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            FIREBASE_SA
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+      - name: Direccion del cartero
+        if: env.HAS_CF == 'true'
+        run: echo "URL=${{ steps.deploy.outputs.deployment-url }}"
