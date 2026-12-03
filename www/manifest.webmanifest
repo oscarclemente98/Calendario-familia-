@@ -1,0 +1,9 @@
+{
+  "name": "FAMILIA",
+  "short_name": "FAMILIA",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#4f46e5",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png" }]
+}

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Familia">
+<meta name="theme-color" content="#4f46e5">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>FAMILIA</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1e293b;--muted:#64748b;--line:#e2e8f0;--accent:#4f46e5;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;padding:16px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:22px}
+.nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nav b{min-width:180px;text-align:center;font-size:18px}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:8px 14px;background:#fff;color:var(--ink)}
+button.ghost{background:rgba(255,255,255,.2);color:#fff}
+button.primary{background:var(--accent);color:#fff;font-weight:600}
+button.danger{background:#fee2e2;color:#b91c1c;font-weight:600}
+button.light{background:#eef2ff;color:var(--accent);font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0;max-width:1200px;margin:auto}
+.chip{border:2px solid;border-radius:999px;padding:5px 12px;background:#fff;font-size:13px;font-weight:600;cursor:pointer;opacity:.35;user-select:none}
+.chip.on{opacity:1}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:16px;padding:16px;max-width:1200px;margin:auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.06);padding:12px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dow{font-size:12px;color:var(--muted);text-align:center;font-weight:700;padding:4px 0}
+.day{min-height:96px;border:1px solid var(--line);border-radius:10px;padding:4px;cursor:pointer;background:#fff;display:flex;flex-direction:column;gap:2px;overflow:hidden;min-width:0}
+.day:hover{border-color:var(--accent)}
+.day.other{background:#f8fafc;color:#94a3b8}
+.day.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.num{font-size:13px;font-weight:700;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;flex:none}
+.day.today .num{background:var(--accent);color:#fff}
+.hol{font-size:10px;color:#be123c;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev{font-size:11px;color:#fff;border-radius:6px;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.more{font-size:11px;color:var(--muted);font-weight:600}
+.side h2{font-size:16px;margin:4px 0 8px;text-transform:capitalize}
+.side h3{font-size:13px;color:var(--muted);margin:16px 0 6px;text-transform:uppercase;letter-spacing:.04em}
+.item{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:10px;background:#f8fafc;margin-bottom:6px;cursor:pointer;border-left:4px solid}
+.item:hover{background:#eef2ff}
+.item .t{font-weight:700}
+.item .s{font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.hidden{display:none}
+.modal{background:#fff;border-radius:16px;padding:20px;width:100%;max-width:440px;max-height:92vh;overflow:auto}
+.modal h2{margin:0 0 12px;font-size:19px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+input,select,textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btns .r{display:flex;gap:8px;margin-left:auto}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.quick span{font-size:12px;padding:4px 9px;border-radius:999px;background:#eef2ff;color:var(--accent);cursor:pointer;font-weight:600}
+.tip{font-size:12px;color:var(--muted);padding:10px 16px 0;max-width:1200px;margin:auto}
+</style>
+</head>
+<body>
+<header>
+  <h1>FAMILIA</h1>
+  <div class="nav">
+    <button class="ghost" id="prev">‹</button>
+    <b id="monthLabel"></b>
+    <button class="ghost" id="next">›</button>
+    <button class="ghost" id="today">Hoy</button>
+  </div>
+  <div class="nav">
+    <button class="ghost" id="famBtn">👨‍👩‍👧 Familia</button>
+    <button class="primary" id="addBtn">+ Añadir</button>
+  </div>
+</header>
+
+<p class="tip" style="padding-top:12px;font-size:14px;color:#1e293b"><b>Cómo usar los filtros:</b> pulsa un nombre o una actividad para <b>ocultarla</b> (se queda apagada). Vuelve a pulsarla para verla otra vez.</p>
+<div class="filters" id="filters"></div>
+
+<div class="wrap">
+  <div class="card"><div class="grid" id="grid"></div></div>
+  <div class="card side">
+    <h2 id="selLabel"></h2>
+    <button class="light" id="addDay" style="width:100%">+ Añadir evento este día</button>
+    <div id="dayList"></div>
+    <h3>Próximos eventos</h3>
+    <div id="upcoming"></div>
+  </div>
+</div>
+<p class="tip">Los cambios se comparten entre los móviles que usen esta app. Pulsa una tarjeta para editarla o borrarla.</p>
+
+<div class="overlay hidden" id="overlay"><div class="modal" id="modal"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ====== CONFIGURACIÓN DE FIREBASE: pega aquí los datos de tu proyecto ======
+const FIREBASE_CONFIG = {
+  apiKey: "PEGAR_AQUI",
+  authDomain: "PEGAR_AQUI",
+  databaseURL: "PEGAR_AQUI",
+  projectId: "PEGAR_AQUI",
+  appId: "PEGAR_AQUI"
+};
+// ===========================================================================
+
+const MEMBER_COLORS=['#4f46e5','#e11d48','#16a34a','#f59e0b','#0891b2','#9333ea'];
+const CATS={
+  vacaciones:{icon:'✈️',label:'Vacaciones'},
+  actividad:{icon:'🎨',label:'Actividad'},
+  cita:{icon:'📅',label:'Cita'},
+  tarea:{icon:'✅',label:'Tarea'},
+  festivo:{icon:'🎉',label:'Festivo'}
+};
+// Festivos nacionales, de Cataluña y locales de Barcelona
+const HOLIDAYS={
+  '2026-01-01':'Año Nuevo','2026-01-06':'Reyes','2026-04-03':'Viernes Santo','2026-04-06':'Lunes de Pascua',
+  '2026-05-01':'Fiesta del Trabajo','2026-05-25':'Pascua Granada (local BCN)','2026-06-24':'Sant Joan','2026-08-15':'Asunción','2026-09-11':'Diada',
+  '2026-09-24':'La Mercè (local BCN)','2026-10-12':'Fiesta Nacional','2026-11-01':'Todos los Santos','2026-12-06':'Constitución','2026-12-08':'Inmaculada','2026-12-25':'Navidad','2026-12-26':'Sant Esteve',
+  '2027-01-01':'Año Nuevo','2027-01-06':'Reyes','2027-03-26':'Viernes Santo','2027-03-29':'Lunes de Pascua',
+  '2027-05-01':'Fiesta del Trabajo','2027-06-24':'Sant Joan','2027-09-11':'Diada','2027-09-24':'La Mercè (local BCN, pendiente de confirmar)',
+  '2027-10-12':'Fiesta Nacional','2027-11-01':'Todos los Santos','2027-12-06':'Constitución','2027-12-08':'Inmaculada','2027-12-25':'Navidad'
+};
+const KEY='calendario-familia-v1';
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+let dbRef=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+  if(dbRef)dbRef.set(state).catch(()=>{});
+}
+// Firebase guarda los arrays como objetos si tienen huecos, así que los normalizamos
+const asArr=x=>Array.isArray(x)?x:Object.values(x||{});
+
+let state=load()||{members:[],events:[]};
+if(state.members.length!==3||state.members.some(m=>/^Persona/.test(m.name))){
+  state.members=[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}];
+}
+state.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
+
+let fMembers=new Set(['',...state.members.map(m=>m.id)]);
+let fCats=new Set(Object.keys(CATS));
+const pad=n=>String(n).padStart(2,'0');
+const fmt=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const todayStr=()=>{const t=new Date();return fmt(t.getFullYear(),t.getMonth(),t.getDate())};
+let view={y:new Date().getFullYear(),m:new Date().getMonth()};
+let selected=todayStr();
+let editingId=null;
+
+function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
+function memberName(id){const m=state.members.find(x=>x.id===id);return m?m.name:'Toda la familia'}
+function memberColor(id){const m=state.members.find(x=>x.id===id);return m?m.color:'#64748b'}
+function visible(ev){return fMembers.has(ev.member||'')&&fCats.has(ev.category)}
+function eventsOn(ds){return state.events.filter(ev=>visible(ev)&&ev.date<=ds&&(ev.end||ev.date)>=ds).sort((a,b)=>(a.time||'').localeCompare(b.time||''))}
+function fmtLong(ds){const [y,m,d]=ds.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}
+function toggle(set,v){set.has(v)?set.delete(v):set.add(v)}
+
+function renderFilters(){
+  const f=document.getElementById('filters');f.innerHTML='';
+  const mk=(label,color,on,onClick)=>{const c=h('span','chip'+(on?' on':''),label);c.style.borderColor=color;c.style.color=color;c.onclick=onClick;return c};
+  state.members.forEach(m=>f.appendChild(mk(m.name,m.color,fMembers.has(m.id),()=>{toggle(fMembers,m.id);renderAll()})));
+  f.appendChild(mk('Familia','#64748b',fMembers.has(''),()=>{toggle(fMembers,'');renderAll()}));
+  Object.entries(CATS).forEach(([k,c])=>f.appendChild(mk(c.icon+' '+c.label,'#334155',fCats.has(k),()=>{toggle(fCats,k);renderAll()})));
+}
+
+function renderCal(){
+  const first=new Date(view.y,view.m,1);
+  const offset=(first.getDay()+6)%7;
+  const start=new Date(view.y,view.m,1-offset);
+  const ml=first.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  document.getElementById('monthLabel').textContent=ml.charAt(0).toUpperCase()+ml.slice(1);
+  const g=document.getElementById('grid');g.innerHTML='';
+  ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].forEach(d=>g.appendChild(h('div','dow',d)));
+  const today=todayStr();
+  for(let i=0;i<42;i++){
+    const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+    const ds=fmt(dt.getFullYear(),dt.getMonth(),dt.getDate());
+    const cell=h('div','day');
+    if(dt.getMonth()!==view.m)cell.classList.add('other');
+    if(ds===today)cell.classList.add('today');
+    if(ds===selected)cell.classList.add('sel');
+    cell.appendChild(h('div','num',dt.getDate()));
+    if(HOLIDAYS[ds])cell.appendChild(h('div','hol','🎉 '+HOLIDAYS[ds]));
+    const evs=eventsOn(ds);
+    evs.slice(0,3).forEach(ev=>{
+      const c=h('div','ev',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title);
+      c.style.background=memberColor(ev.member);
+      c.onclick=e=>{e.stopPropagation();openForm(ev)};
+      cell.appendChild(c);
+    });
+    if(evs.length>3)cell.appendChild(h('div','more','+'+(evs.length-3)+' más'));
+    cell.onclick=()=>{selected=ds;if(dt.getMonth()!==view.m){view={y:dt.getFullYear(),m:dt.getMonth()}}renderAll();openDay(ds)};
+    g.appendChild(cell);
+  }
+}
+
+function itemEl(ev,color){
+  const it=h('div','item');
+  it.style.borderLeftColor=color;
+  const info=h('div');
+  info.appendChild(h('div','t',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title));
+  const range=ev.end&&ev.end!==ev.date?ev.date+' → '+ev.end:ev.date;
+  info.appendChild(h('div','s',range+(ev.time?' · '+ev.time:'')+' · '+memberName(ev.member)));
+  if(ev.notes)info.appendChild(h('div','s',ev.notes));
+  it.appendChild(info);
+  it.onclick=()=>openForm(ev);
+  return it;
+}
+
+function renderSide(){
+  document.getElementById('selLabel').textContent=fmtLong(selected);
+  const dl=document.getElementById('dayList');dl.innerHTML='';
+  if(HOLIDAYS[selected]){const x=h('div','item');x.style.borderLeftColor='#be123c';x.appendChild(h('div','t','🎉 '+HOLIDAYS[selected]));dl.appendChild(x)}
+  const evs=eventsOn(selected);
+  evs.forEach(ev=>dl.appendChild(itemEl(ev,memberColor(ev.member))));
+  if(!evs.length&&!HOLIDAYS[selected])dl.appendChild(h('div','empty','Nada apuntado este día.'));
+  const up=document.getElementById('upcoming');up.innerHTML='';
+  const t=todayStr();
+  const list=state.events.filter(ev=>visible(ev)&&(ev.end||ev.date)>=t).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')).slice(0,12);
+  if(!list.length)up.appendChild(h('div','empty','No hay eventos próximos.'));
+  list.forEach(ev=>up.appendChild(itemEl(ev,memberColor(ev.member))));
+}
+
+function renderAll(){renderFilters();renderCal();renderSide()}
+
+// ---------- Ventanas ----------
+function openModal(html){const m=document.getElementById('modal');m.innerHTML=html;m.style.maxWidth='';document.getElementById('overlay').classList.remove('hidden')}
+function closeModal(){document.getElementById('overlay').classList.add('hidden')}
+document.getElementById('overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function openDay(ds){
+  openModal(`<div style="position:relative">
+    <button id="dayX" aria-label="Cerrar" style="position:absolute;top:-6px;right:-6px;width:44px;height:44px;border-radius:50%;padding:0;font-size:28px;line-height:1;background:#fee2e2;color:#b91c1c;font-weight:700">×</button>
+    <h2 style="text-transform:capitalize;font-size:24px;margin:4px 40px 14px 0">${esc(fmtLong(ds))}</h2>
+    <div id="dayBody"></div>
+    <div class="btns"><span></span><div class="r"><button class="primary" id="dayAdd">+ Añadir evento</button></div></div>
+  </div>`);
+  document.getElementById('modal').style.maxWidth='600px';
+  const body=document.getElementById('dayBody');
+  if(HOLIDAYS[ds]){const x=h('div','item');x.style.borderLeftColor='#be123c';x.style.fontSize='17px';x.appendChild(h('div','t','🎉 '+HOLIDAYS[ds]));body.appendChild(x)}
+  const evs=eventsOn(ds);
+  evs.forEach(ev=>body.appendChild(itemEl(ev,memberColor(ev.member))));
+  if(!evs.length&&!HOLIDAYS[ds])body.appendChild(h('div','empty','Nada apuntado este día.'));
+  document.getElementById('dayX').onclick=closeModal;
+  document.getElementById('dayAdd').onclick=()=>openForm(null,ds);
+}
+
+function openForm(ev,dateStr){
+  editingId=ev?ev.id:null;
+  const d=ev||{title:'',category:'actividad',member:'',date:dateStr||selected,end:'',time:'',notes:''};
+  const catOpts=Object.entries(CATS).map(([k,c])=>`<option value="${k}" ${d.category===k?'selected':''}>${c.icon} ${c.label}</option>`).join('');
+  const memOpts=`<option value="" ${!d.member?'selected':''}>Toda la familia</option>`+state.members.map(m=>`<option value="${m.id}" ${d.member===m.id?'selected':''}>${esc(m.name)}</option>`).join('');
+  openModal(`
+    <h2>${ev?'Editar evento':'Nuevo evento'}</h2>
+    <label>Título</label>
+    <input id="f_title" value="${esc(d.title)}" placeholder="Ej: Vacaciones en la playa" maxlength="80">
+    <div class="quick" id="quick">
+      <span data-t="Ir al médico">🩺 Médico</span><span data-t="Entrenamiento">🏃 Entreno</span><span data-t="Cumpleaños">🎂 Cumple</span><span data-t="Reunión del colegio">🏫 Colegio</span>
+    </div>
+    <div class="row">
+      <div><label>Categoría</label><select id="f_cat">${catOpts}</select></div>
+      <div><label>Quién</label><select id="f_mem">${memOpts}</select></div>
+    </div>
+    <div class="row">
+      <div><label>Fecha inicio</label><input type="date" id="f_date" value="${d.date}"></div>
+      <div><label>Fecha fin (opcional)</label><input type="date" id="f_end" value="${d.end||''}"></div>
+    </div>
+    <label>Hora (opcional)</label>
+    <input type="time" id="f_time" value="${d.time||''}">
+    <label>Notas</label>
+    <textarea id="f_notes" rows="2" placeholder="Detalles, qué llevar, dirección...">${esc(d.notes||'')}</textarea>
+    <div class="btns">
+      ${ev?'<button class="danger" id="f_del">Borrar</button>':'<span></span>'}
+      <div class="r"><button id="f_cancel">Cancelar</button><button class="primary" id="f_save">Guardar</button></div>
+    </div>`);
+  document.getElementById('quick').querySelectorAll('span').forEach(s=>s.onclick=()=>{const t=document.getElementById('f_title');t.value=s.dataset.t;t.focus()});
+  document.getElementById('f_cancel').onclick=closeModal;
+  document.getElementById('f_save').onclick=()=>{
+    const title=document.getElementById('f_title').value.trim();
+    const date=document.getElementById('f_date').value;
+    if(!title){document.getElementById('f_title').focus();return}
+    if(!date){document.getElementById('f_date').focus();return}
+    let end=document.getElementById('f_end').value||'';
+    if(end&&end<date)end=date;
+    const data={title,category:document.getElementById('f_cat').value,member:document.getElementById('f_mem').value,date,end:end===date?'':end,time:document.getElementById('f_time').value,notes:document.getElementById('f_notes').value.trim()};
+    if(editingId){Object.assign(state.events.find(x=>x.id===editingId),data)}
+    else{state.events.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...data})}
+    selected=date;
+    const [y,m]=date.split('-').map(Number);view={y,m:m-1};
+    save();closeModal();renderAll();
+  };
+  const del=document.getElementById('f_del');
+  if(del)del.onclick=()=>{
+    if(!del.dataset.sure){del.dataset.sure='1';del.textContent='¿Seguro? Pulsa otra vez';return}
+    state.events=state.events.filter(x=>x.id!==editingId);
+    save();closeModal();renderAll();
+  };
+}
+
+function openFamily(){
+  const rows=state.members.map(m=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="width:14px;height:14px;border-radius:50%;background:${m.color};flex:none"></span><input data-id="${m.id}" value="${esc(m.name)}" maxlength="20"></div>`).join('');
+  openModal(`<h2>👨‍👩‍👧 Miembros de la familia</h2><p style="color:var(--muted);font-size:13px;margin:0">Cambia el nombre de cada persona. Cada una tiene su color en el calendario.</p>${rows}
+    <div class="btns"><span></span><div class="r"><button id="fam_cancel">Cancelar</button><button class="primary" id="fam_save">Guardar</button></div></div>`);
+  document.getElementById('fam_cancel').onclick=closeModal;
+  document.getElementById('fam_save').onclick=()=>{
+    document.querySelectorAll('#modal input[data-id]').forEach(inp=>{
+      const m=state.members.find(x=>x.id===inp.dataset.id);
+      if(m&&inp.value.trim())m.name=inp.value.trim();
+    });
+    save();closeModal();renderAll();
+  };
+}
+
+document.getElementById('prev').onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}renderAll()};
+document.getElementById('next').onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}renderAll()};
+document.getElementById('today').onclick=()=>{const t=new Date();view={y:t.getFullYear(),m:t.getMonth()};selected=todayStr();renderAll()};
+document.getElementById('addBtn').onclick=()=>openForm(null,selected);
+document.getElementById('addDay').onclick=()=>openForm(null,selected);
+document.getElementById('famBtn').onclick=openFamily;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+renderAll();
+
+// ---------- Sincronización entre móviles (Firebase) ----------
+try{
+  if(FIREBASE_CONFIG.databaseURL&&!FIREBASE_CONFIG.databaseURL.startsWith('PEGAR')){
+    firebase.initializeApp(FIREBASE_CONFIG);
+    dbRef=firebase.database().ref('calendario/estado');
+    dbRef.on('value',snap=>{
+      const d=snap.val();
+      if(!d){dbRef.set(state);return}
+      state={members:asArr(d.members),events:asArr(d.events)};
+      if(state.members.length!==3)state.members=[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}];
+      state.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
+      try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+      renderAll();
+    });
+  }
+}catch(e){console.warn('Firebase no disponible',e)}
+</script>
+</body>
+</html>
