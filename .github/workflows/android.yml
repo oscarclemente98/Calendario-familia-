@@ -21,9 +21,6 @@ jobs:
         run: npm install
       - name: Crear proyecto Android
         run: npx cap add android
-      - name: Configurar notificaciones (Firebase)
-        run: |
-          if [ -f resources/google-services.json ]; then cp resources/google-services.json android/app/; echo "google-services.json copiado"; else echo "Sin google-services.json: el APK no tendrá avisos instantáneos"; fi
       - name: Poner icono de la app
         run: |
           sudo apt-get install -y imagemagick >/dev/null 2>&1 || true

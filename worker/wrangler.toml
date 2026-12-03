@@ -1,6 +1,0 @@
-name = "familia-avisos"
-main = "index.js"
-compatibility_date = "2024-09-23"
-
-[vars]
-DB_URL = "https://calendario-familia-197dc-default-rtdb.europe-west1.firebasedatabase.app"

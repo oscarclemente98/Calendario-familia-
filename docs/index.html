@@ -129,10 +129,6 @@ const FIREBASE_CONFIG = {
   appId: "sin-app-id"
 };
 // =======================================
-// Avisos instantáneos: se activan cuando el APK lleva google-services.json
-const PUSH_ENABLED = false;
-const WORKER_URL = '';
-let yo = localStorage.getItem('familia-yo') || '';
 
 const MEMBER_COLORS=['#4f46e5','#e11d48','#16a34a','#f59e0b','#0891b2','#9333ea'];
 const CATS={
@@ -371,7 +367,7 @@ function openForm(ev,dateStr){
     if(repeat!=='none')end='';
     const data={title,category:document.getElementById('f_cat').value,member:document.getElementById('f_mem').value,date,end:end===date?'':end,time:document.getElementById('f_time').value,notes:document.getElementById('f_notes').value.trim(),repeat,remind:document.getElementById('f_rem').value};
     if(editingId){Object.assign(state.events.find(x=>x.id===editingId),data)}
-    else{state.events.push({id:uid(),...data});avisar((CATS[data.category]?CATS[data.category].icon+' ':'')+data.title+' · '+fmtLong(date)+(data.time?' '+data.time:''),'nuevo evento')}
+    else{state.events.push({id:uid(),...data})}
     selected=date;
     const [y,m]=date.split('-').map(Number);view={y,m:m-1};
     save();closeModal();renderAll();
@@ -386,8 +382,6 @@ function openForm(ev,dateStr){
 function openFamily(){
   const rows=state.members.map(m=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span style="width:14px;height:14px;border-radius:50%;background:${m.color};flex:none"></span><input data-id="${m.id}" value="${esc(m.name)}" maxlength="20"></div>`).join('');
   openModal(`<h2>👨‍👩‍👧 Miembros de la familia</h2><p style="color:var(--muted);font-size:13px;margin:0">Cambia el nombre de cada persona. Cada una tiene su color en el calendario.</p>${rows}
-    <label style="margin-top:16px">Este móvil es de</label>
-    <select id="fam_yo">${state.members.map(m=>`<option value="${m.id}" ${yo===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select>
     <div class="btns"><span></span><div class="r"><button id="fam_cancel">Cancelar</button><button class="primary" id="fam_save">Guardar</button></div></div>`);
   document.getElementById('fam_cancel').onclick=closeModal;
   document.getElementById('fam_save').onclick=()=>{
@@ -395,7 +389,6 @@ function openFamily(){
       const m=state.members.find(x=>x.id===inp.dataset.id);
       if(m&&inp.value.trim())m.name=inp.value.trim();
     });
-    setYo(document.getElementById('fam_yo').value);
     save();closeModal();renderAll();
   };
 }
@@ -430,7 +423,7 @@ function renderCompra(p){
   const inp=h('input');inp.placeholder='Añadir producto (ej: leche)';inp.maxLength=60;
   const sel=memberSelect(secCompra);
   const b=h('button','primary','Añadir a la compra');
-  const add=()=>{const t=inp.value.trim();if(!t)return;state.compra.push({id:uid(),text:t,done:false,quien:sel.value});avisar('🛒 '+t+(sel.value?' (para '+memberName(sel.value)+')':''),'a la compra');save();renderPanel();};
+  const add=()=>{const t=inp.value.trim();if(!t)return;state.compra.push({id:uid(),text:t,done:false,quien:sel.value});save();renderPanel();};
   b.onclick=add;inp.onkeydown=e=>{if(e.key==='Enter')add()};
   box.append(inp,sel,b);p.appendChild(box);
   sectionChips(p,state.compra,secCompra,id=>{secCompra=id;renderPanel()},i=>i.quien,i=>!i.done);
@@ -460,7 +453,7 @@ function renderNotas(p){
   const ta=h('textarea');ta.rows=2;ta.placeholder='Escribe una nota (ej: Recoger a las 17:00)';
   const sel=memberSelect(secNotas);
   const b=h('button','primary','Publicar nota');
-  b.onclick=()=>{const t=ta.value.trim();if(!t)return;state.notas.unshift({id:uid(),text:t,autor:sel.value,fecha:Date.now()});avisar('📝 '+t,'una nota');save();renderPanel();};
+  b.onclick=()=>{const t=ta.value.trim();if(!t)return;state.notas.unshift({id:uid(),text:t,autor:sel.value,fecha:Date.now()});save();renderPanel();};
   box.append(ta,sel,b);p.appendChild(box);
   sectionChips(p,state.notas,secNotas,id=>{secNotas=id;renderPanel()},i=>i.autor,()=>true);
   const items=state.notas.filter(n=>(n.autor||'')===secNotas);
@@ -482,7 +475,7 @@ function renderPend(p){
   const inp=h('input');inp.placeholder='Ej: Llamar al fontanero';inp.maxLength=80;
   const sel=memberSelect(secPend);
   const b=h('button','primary','Añadir pendiente');
-  const add=()=>{const t=inp.value.trim();if(!t)return;state.pendientes.push({id:uid(),text:t,quien:sel.value,hecho:false});avisar('✅ '+t+(sel.value?' (lo hace '+memberName(sel.value)+')':''),'un pendiente');save();renderPanel();};
+  const add=()=>{const t=inp.value.trim();if(!t)return;state.pendientes.push({id:uid(),text:t,quien:sel.value,hecho:false});save();renderPanel();};
   b.onclick=add;inp.onkeydown=e=>{if(e.key==='Enter')add()};
   box.append(inp,sel,b);p.appendChild(box);
   sectionChips(p,state.pendientes,secPend,id=>{secPend=id;renderPanel()},i=>i.quien,i=>!i.hecho);
@@ -560,42 +553,6 @@ async function scheduleReminders(){
   }catch(e){console.warn('Avisos no disponibles',e)}
 }
 
-// ---------- Avisos instantáneos a la familia ----------
-function setYo(id){yo=id;try{localStorage.setItem('familia-yo',id)}catch(e){}setupPush()}
-function askWho(){
-  openModal(`<h2>👋 ¿De quién es este móvil?</h2><p style="color:var(--muted);font-size:14px;margin:0 0 12px">Así, cuando añadas algo, avisaremos a los demás de que has sido tú.</p><div id="whoBtns" style="display:grid;gap:8px"></div>`);
-  const box=document.getElementById('whoBtns');
-  state.members.forEach(m=>{const b=h('button','primary',m.name);b.style.background=m.color;b.style.padding='14px';b.onclick=()=>{setYo(m.id);closeModal()};box.appendChild(b)});
-}
-async function avisar(texto,que){
-  try{
-    if(!dbRef)return;
-    const ref=firebase.database().ref('calendario/cambios').push();
-    await ref.set({by:yo||'',titulo:(yo?memberName(yo):'Alguien')+' ha añadido '+que,texto,ts:firebase.database.ServerValue.TIMESTAMP});
-    if(WORKER_URL)fetch(WORKER_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:ref.key})}).catch(()=>{});
-  }catch(e){console.warn('No se pudo avisar',e)}
-}
-let pushListo=false;
-async function setupPush(){
-  const C=window.Capacitor;
-  const PN=C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.PushNotifications;
-  if(!PN||!PUSH_ENABLED||!dbRef||!yo)return;
-  try{
-    let p=await PN.checkPermissions();
-    if(p.receive!=='granted')p=await PN.requestPermissions();
-    if(p.receive!=='granted')return;
-    try{await PN.createChannel({id:'familia',name:'Avisos de la familia',importance:5,visibility:1,vibration:true})}catch(e){}
-    if(!pushListo){
-      pushListo=true;
-      PN.addListener('registration',t=>{
-        const key=t.value.replace(/[.#$\[\]\/:]/g,'_').slice(-120);
-        firebase.database().ref('calendario/tokens/'+key).set({token:t.value,member:yo,plat:'android',ts:Date.now()});
-      });
-    }
-    await PN.register();
-  }catch(e){console.warn('Avisos instantáneos no disponibles',e)}
-}
-
 // ---------- Firebase: datos compartidos ----------
 try{
   if(FIREBASE_CONFIG.databaseURL&&!FIREBASE_CONFIG.databaseURL.startsWith('PEGAR')){
@@ -615,7 +572,6 @@ try{
 
 renderAll();
 scheduleReminders();
-if(!yo)askWho();else setupPush();
 </script>
 </body>
 </html>
