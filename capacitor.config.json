@@ -1,6 +1,6 @@
 {
   "appId": "es.familia.calendario",
   "appName": "FAMILIA",
-  "webDir": "www",
+  "webDir": "docs",
   "server": { "androidScheme": "https" }
 }
