@@ -185,7 +185,7 @@ function renderCal(){
     evs.slice(0,3).forEach(ev=>{
       const c=h('div','ev',(CATS[ev.category]?CATS[ev.category].icon+' ':'')+ev.title);
       c.style.background=memberColor(ev.member);
-      c.onclick=e=>{e.stopPropagation();openForm(ev)};
+      c.onclick=e=>{e.stopPropagation();selected=ds;renderAll();openDay(ds)};
       cell.appendChild(c);
     });
     if(evs.length>3)cell.appendChild(h('div','more','+'+(evs.length-3)+' más'));
