@@ -147,7 +147,7 @@ const HOLIDAYS={
   '2027-05-01':'Fiesta del Trabajo','2027-06-24':'Sant Joan','2027-09-11':'Diada','2027-09-24':'La Mercè (local BCN, pendiente de confirmar)',
   '2027-10-12':'Fiesta Nacional','2027-11-01':'Todos los Santos','2027-12-06':'Constitución','2027-12-08':'Inmaculada','2027-12-25':'Navidad'
 };
-const TABS=[['cal','📅 Calendario'],['compra','🛒 Compra'],['notas','📝 Notas'],['pend','✅ Pendientes']];
+const TABS=[['cal','📅 Calendario'],['compra','🛒 Compra'],['notas','📝 Notas'],['pend','✅ Pendientes'],['vot','🗳️ Votaciones']];
 const KEY='calendario-familia-v2';
 const pad=n=>String(n).padStart(2,'0');
 const fmt=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
@@ -157,9 +157,9 @@ const asArr=x=>Array.isArray(x)?x:Object.values(x||{});
 function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
-function defaults(){return{members:[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}],events:[],compra:[],notas:[],pendientes:[]}}
+function defaults(){return{members:[{id:'m1',name:'María José'},{id:'m2',name:'José'},{id:'m3',name:'Oscar'}],events:[],compra:[],notas:[],pendientes:[],votaciones:[]}}
 function normalize(d){
-  const s={members:asArr(d.members),events:asArr(d.events),compra:asArr(d.compra),notas:asArr(d.notas),pendientes:asArr(d.pendientes)};
+  const s={members:asArr(d.members),events:asArr(d.events),compra:asArr(d.compra),notas:asArr(d.notas),pendientes:asArr(d.pendientes),votaciones:asArr(d.votaciones).map(v=>({...v,opciones:asArr(v.opciones),votos:v.votos||{}}))};
   if(s.members.length!==3||s.members.some(m=>/^Persona/.test(m.name)))s.members=defaults().members;
   s.members.forEach((m,i)=>m.color=MEMBER_COLORS[i%MEMBER_COLORS.length]);
   return s;
@@ -493,11 +493,81 @@ function renderPend(p){
   });
   if(!items.length)p.appendChild(h('div','empty','No hay pendientes en este apartado.'));
 }
+// ---------- Votaciones ----------
+let yo=localStorage.getItem('familia-yo')||'';
+function askWho(then){
+  openModal(`<h2>👋 ¿Quién eres?</h2><p style="color:var(--muted);font-size:14px;margin:0 0 12px">Solo se pregunta una vez en este móvil, para saber de quién es cada voto.</p><div id="whoBtns" style="display:grid;gap:8px"></div>`);
+  const box=document.getElementById('whoBtns');
+  state.members.forEach(m=>{const b=h('button','primary',m.name);b.style.background=m.color;b.style.padding='14px';b.onclick=()=>{yo=m.id;try{localStorage.setItem('familia-yo',m.id)}catch(e){}closeModal();if(then)then();renderPanel()};box.appendChild(b)});
+}
+function renderVot(p){
+  p.appendChild(h('h2','','🗳️ Votaciones'));
+  const who=h('div','who');who.style.margin='0 0 12px';
+  if(yo){who.textContent='Votas como: '+memberName(yo)+' · ';const c=h('a','','cambiar');c.href='#';c.onclick=e=>{e.preventDefault();askWho()};who.appendChild(c)}
+  else who.textContent='Al votar te preguntaremos quién eres.';
+  p.appendChild(who);
+  const box=h('div','addbox');
+  const q=h('input');q.placeholder='Pregunta (ej: ¿Dónde comemos el domingo?)';q.maxLength=80;
+  box.appendChild(q);
+  const ops=h('div');ops.style.display='grid';ops.style.gap='8px';
+  const addOp=()=>{const i=h('input');i.placeholder='Opción '+(ops.children.length+1);i.maxLength=50;ops.appendChild(i)};
+  addOp();addOp();
+  const more=h('button','light','+ Otra opción');
+  more.onclick=()=>{if(ops.children.length<8)addOp()};
+  const b=h('button','primary','Crear votación');
+  b.onclick=()=>{
+    const pregunta=q.value.trim();
+    const opciones=[...ops.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean).map(t=>({id:uid(),text:t}));
+    if(!pregunta){q.focus();return}
+    if(opciones.length<2){ops.querySelectorAll('input')[opciones.length?1:0].focus();return}
+    state.votaciones.unshift({id:uid(),pregunta,opciones,votos:{},autor:yo||'',fecha:Date.now(),cerrada:false});
+    save();renderPanel();
+  };
+  box.append(ops,more,b);p.appendChild(box);
+  state.votaciones.forEach(v=>{
+    const c=h('div','note');c.style.background='#f1f5ff';
+    c.appendChild(h('div','t',(v.cerrada?'🔒 ':'')+v.pregunta));
+    const votos=v.votos||{};
+    const total=Object.keys(votos).length;
+    const cuenta=o=>Object.values(votos).filter(x=>x===o.id).length;
+    const max=Math.max(0,...v.opciones.map(cuenta));
+    const ganadores=v.opciones.filter(o=>max>0&&cuenta(o)===max);
+    c.appendChild(h('div','s',(v.autor?'Propuesta de '+memberName(v.autor)+' · ':'')+total+' de '+state.members.length+' han votado'+(v.cerrada?' · cerrada':'')));
+    v.opciones.forEach(o=>{
+      const n=cuenta(o);
+      const mia=yo&&votos[yo]===o.id;
+      const gana=ganadores.length===1&&ganadores[0].id===o.id;
+      const row=h('button');
+      row.style.cssText='display:block;width:100%;text-align:left;margin:6px 0;padding:10px 12px;position:relative;overflow:hidden;border:2px solid '+(mia?'var(--accent)':'#e2e8f0')+';background:#fff';
+      const bar=h('div');bar.style.cssText='position:absolute;left:0;top:0;bottom:0;background:'+(gana?'#bbf7d0':'#e0e7ff')+';width:'+(total?Math.round(n/total*100):0)+'%';
+      const txt=h('div');txt.style.position='relative';
+      const quien=Object.entries(votos).filter(([,x])=>x===o.id).map(([m])=>memberName(m)).join(', ');
+      txt.innerHTML=`<b>${gana?'🏆 ':''}${esc(o.text)}</b> <span style="float:right;font-weight:700">${n}</span>`+(quien?`<div style="font-size:12px;color:var(--muted)">${esc(quien)}</div>`:'')+(mia?'<div style="font-size:12px;color:var(--accent);font-weight:700">Tu voto</div>':'');
+      row.append(bar,txt);
+      if(v.cerrada)row.style.cursor='default';
+      else row.onclick=()=>{
+        const votar=()=>{v.votos=v.votos||{};if(v.votos[yo]===o.id)delete v.votos[yo];else v.votos[yo]=o.id;save();renderPanel()};
+        if(!yo)askWho(votar);else votar();
+      };
+      c.appendChild(row);
+    });
+    if(ganadores.length>1)c.appendChild(h('div','s','Empate entre: '+ganadores.map(o=>o.text).join(' y ')));
+    const btns=h('div');btns.style.cssText='display:flex;gap:8px;margin-top:8px';
+    const cerrar=h('button','light small',v.cerrada?'Reabrir':'Cerrar votación');
+    cerrar.onclick=()=>{v.cerrada=!v.cerrada;save();renderPanel()};
+    const del=h('button','danger small','Borrar');
+    del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure='1';del.textContent='¿Seguro?';return}state.votaciones=state.votaciones.filter(x=>x.id!==v.id);save();renderPanel()};
+    btns.append(cerrar,del);c.appendChild(btns);
+    p.appendChild(c);
+  });
+  if(!state.votaciones.length)p.appendChild(h('div','empty','No hay votaciones. Crea la primera arriba.'));
+}
 function renderPanel(){
   const p=document.getElementById('panel');p.innerHTML='';
   if(tab==='compra')renderCompra(p);
   if(tab==='notas')renderNotas(p);
   if(tab==='pend')renderPend(p);
+  if(tab==='vot')renderVot(p);
 }
 
 // ---------- Pestañas y render general ----------
